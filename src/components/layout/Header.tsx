@@ -1,11 +1,12 @@
 import { Play, Pause, RotateCcw } from 'lucide-react'
 import { useUIStore } from '../../store/uiStore'
 import { useSimulationStore } from '../../store/simulationStore'
+import { SCENARIOS } from '../scenarios/scenarioDefs'
 
 const speeds = [0.5, 1, 2, 4]
 
 export function Header() {
-  const { isPlaying, playbackSpeed, togglePlay, setSpeed, mode, setMode } = useUIStore()
+  const { isPlaying, playbackSpeed, togglePlay, setSpeed, mode, setMode, activeScenarioId, setScenario } = useUIStore()
   const reset = useSimulationStore((s) => s.reset)
   const init = useSimulationStore((s) => s.init)
   const state = useSimulationStore((s) => s.state)
@@ -14,6 +15,17 @@ export function Header() {
     if (!state) return
     reset()
     init(state.config)
+  }
+
+  const handleScenarioChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const val = e.target.value
+    if (val === 'sandbox') {
+      setScenario(null)
+      setMode('sandbox')
+    } else {
+      setScenario(val)
+      setMode('scenario')
+    }
   }
 
   return (
@@ -60,6 +72,17 @@ export function Header() {
             tick {state.tick}
           </span>
         )}
+
+        <select
+          value={activeScenarioId ?? 'sandbox'}
+          onChange={handleScenarioChange}
+          className="bg-evergreen text-off-white text-xs font-body rounded px-2 py-1 border border-spring-green/20 outline-none focus:border-spring-green"
+        >
+          <option value="sandbox">Sandbox</option>
+          {SCENARIOS.map((s) => (
+            <option key={s.id} value={s.id}>{s.name}</option>
+          ))}
+        </select>
 
         <div className="flex gap-1">
           {(['sandbox', 'scenario', 'compare', 'presenter'] as const).map((m) => (
