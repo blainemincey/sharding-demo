@@ -26,7 +26,7 @@ Produces a static site in `dist/` suitable for any CDN or file server.
 npm run test
 ```
 
-87 Vitest tests covering PRNG, hashing, key comparison, datasets, chunks, routing, balancer, zones, throughput, operations, and simulation orchestrator.
+99 Vitest tests covering PRNG, hashing, key comparison, datasets, chunks, routing, balancer, zones, throughput, operations, simulation orchestrator, and workload model.
 
 **Smoke tests with screenshots:**
 ```bash
@@ -70,6 +70,14 @@ Start with 2 shards, good key. Scale to 6. Watch the throughput chart: near-line
 
 `{_id: "hashed"}` — great write distribution, but every query by userId is scatter-gather. Then `reshardCollection` rebuilds under `{userId: 1}` — the overlay shows the phased process (clone, build indexes, catch-up, commit with brief write block). **Takeaway:** reshardCollection lets you fix a bad key online.
 
+### 9. Write-heavy vs. Read-heavy
+
+Triple compare: `{createdAt: 1}` vs `{orderId: "hashed"}` vs `{customerId: 1, orderId: 1}`. Start at 90% inserts — hashed and compound spread writes evenly, while the range key piles them on the max shard. Flip to 90% reads — hashed turns every read into scatter-gather, while range and compound keys win. Scale out to 6 shards, then toggle secondary reads. **Takeaway:** writes scale with shards (when spread evenly); reads scale with targeting. Secondary reads are the first lever before sharding.
+
+### 10. Can We Shard by Year?
+
+`{year: 1}` — only ~6 chunks max. All inserts and 80% of reads hit the current-year shard. It turns jumbo fast. Add shards 4-8 — they sit idle. "Advance to Jan 1" — the hot spot jumps overnight. `refineCollectionShardKey` adds customerId — the jumbo chunk becomes splittable but writes still cluster. `reshardCollection` to `{customerId: 1, orderDate: 1}` — balanced writes with targeted customer + date-range reads. Then set up recent/archive zones with `{orderDate: 1}` and move the boundary year. **Takeaway:** year-based sharding is a low-cardinality trap. Compound keys with high-cardinality prefixes and tiered zones are the right pattern.
+
 ## Keyboard Shortcuts
 
 | Key | Action |
@@ -79,13 +87,14 @@ Start with 2 shards, good key. Scale to 6. Watch the throughput chart: near-line
 | R | Reset current scenario |
 | C | Toggle compare mode |
 | F | Toggle fullscreen |
-| 1-8 | Jump to scenario 1-8 |
+| 1-9 | Jump to scenario 1-9 |
+| 0 | Jump to scenario 10 |
 
 ## Modes
 
 - **Sandbox**: full controls, free exploration
-- **Scenario**: guided 8-scenario walkthrough with auto-advance
-- **Compare**: side-by-side two shard keys with metrics diff
+- **Scenario**: guided 10-scenario walkthrough with auto-advance
+- **Compare**: side-by-side two or three shard keys with metrics diff
 - **Presenter**: canvas-only with enlarged display
 
 ## Simulation vs Reality
@@ -102,3 +111,8 @@ This is a teaching tool, not a faithful replica. Key simplifications:
 - Shard capacity and ops/sec are abstract units
 - Zone key ranges use string prefixes, not full KeyRange documents
 - Config servers are shown as a single node, not a 3-member replica set
+- Write capacity model assumes primary-only; real secondaries may serve stale reads
+- Recency skew is a slider approximation, not based on actual access patterns
+- The "Advance to Jan 1" action is instantaneous, not a gradual date rollover
+- Zone boundary moves are shown as a 3-phase overlay; real operations involve more internal steps
+- Tiered zones (recent/archive) are visual only — no actual storage tier differences

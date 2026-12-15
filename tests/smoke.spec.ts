@@ -9,6 +9,8 @@ const scenarios = [
   { id: 'zones', name: 'zones' },
   { id: 'scale-out', name: 'scale-out' },
   { id: 'fix-bad-key', name: 'fix-bad-key' },
+  { id: 'write-vs-read', name: 'write-vs-read' },
+  { id: 'shard-by-year', name: 'shard-by-year' },
 ]
 
 test('sandbox mode renders without errors', async ({ page }) => {
