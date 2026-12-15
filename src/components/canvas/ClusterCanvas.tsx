@@ -1,15 +1,47 @@
-import { useMemo, useRef, useState, useEffect } from 'react'
+import { useMemo, useRef, useState, useEffect, useCallback } from 'react'
+import { AnimatePresence } from 'framer-motion'
 import { useSimulationStore } from '../../store/simulationStore'
 import { AppNode } from './nodes/AppNode'
 import { MongosNode } from './nodes/MongosNode'
 import { ConfigServerNode } from './nodes/ConfigServerNode'
 import { ShardCard } from './nodes/ShardCard'
 import { ConnectionArrow } from './ConnectionArrow'
+import { OpParticle } from './OpParticle'
+import { MigrationAnim } from './MigrationAnim'
+import { ChunkSplitAnim } from './ChunkSplitAnim'
+
+let particleId = 0
+
+interface ActiveParticle {
+  id: number
+  from: { x: number; y: number }
+  via: { x: number; y: number }
+  to: { x: number; y: number }
+  color: string
+}
+
+interface ActiveMigration {
+  id: number
+  from: { x: number; y: number }
+  to: { x: number; y: number }
+}
+
+interface ActiveSplit {
+  id: number
+  x: number
+  y: number
+}
+
+const MAX_PARTICLES = 20
 
 export function ClusterCanvas() {
   const state = useSimulationStore((s) => s.state)
+  const events = useSimulationStore((s) => s.events)
   const containerRef = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 800, h: 500 })
+  const [particles, setParticles] = useState<ActiveParticle[]>([])
+  const [migrations, setMigrations] = useState<ActiveMigration[]>([])
+  const [splits, setSplits] = useState<ActiveSplit[]>([])
 
   useEffect(() => {
     if (!containerRef.current) return
@@ -39,8 +71,72 @@ export function ClusterCanvas() {
       y: shardY,
     }))
 
-    return { appPos, mongosPos, configPos, shardPositions }
+    const shardPosMap = new Map<string, { x: number; y: number }>()
+    state.shards.forEach((s, i) => shardPosMap.set(s.id, shardPositions[i]!))
+
+    return { appPos, mongosPos, configPos, shardPositions, shardPosMap }
   }, [state, size])
+
+  useEffect(() => {
+    if (!layout || !events.length) return
+
+    const newParticles: ActiveParticle[] = []
+    const newMigrations: ActiveMigration[] = []
+    const newSplits: ActiveSplit[] = []
+
+    for (const event of events) {
+      if ((event.type === 'insert' || event.type === 'query') && newParticles.length < MAX_PARTICLES) {
+        for (const shardId of event.shardIds) {
+          if (newParticles.length >= MAX_PARTICLES) break
+          const shardPos = layout.shardPosMap.get(shardId)
+          if (!shardPos) continue
+          newParticles.push({
+            id: particleId++,
+            from: layout.appPos,
+            via: layout.mongosPos,
+            to: { x: shardPos.x, y: shardPos.y + 20 },
+            color: event.type === 'query' ? '#00ED64' : '#B1FF05',
+          })
+        }
+      }
+
+      if (event.type === 'migration') {
+        const match = event.detail.match(/from (shard-\d+) to (shard-\d+)/)
+        if (match) {
+          const fromPos = layout.shardPosMap.get(match[1]!)
+          const toPos = layout.shardPosMap.get(match[2]!)
+          if (fromPos && toPos) {
+            newMigrations.push({
+              id: particleId++,
+              from: { x: fromPos.x, y: fromPos.y + 40 },
+              to: { x: toPos.x, y: toPos.y + 40 },
+            })
+          }
+        }
+      }
+
+      if (event.type === 'split') {
+        const cx = layout.mongosPos.x
+        newSplits.push({ id: particleId++, x: cx, y: layout.shardPositions[0]?.y ?? 200 + 40 })
+      }
+    }
+
+    if (newParticles.length) setParticles((prev) => [...prev.slice(-MAX_PARTICLES), ...newParticles])
+    if (newMigrations.length) setMigrations((prev) => [...prev, ...newMigrations])
+    if (newSplits.length) setSplits((prev) => [...prev, ...newSplits])
+  }, [events, layout])
+
+  const removeParticle = useCallback((id: number) => {
+    setParticles((prev) => prev.filter((p) => p.id !== id))
+  }, [])
+
+  const removeMigration = useCallback((id: number) => {
+    setMigrations((prev) => prev.filter((m) => m.id !== id))
+  }, [])
+
+  const removeSplit = useCallback((id: number) => {
+    setSplits((prev) => prev.filter((s) => s.id !== id))
+  }, [])
 
   if (!state || !layout) {
     return (
@@ -58,8 +154,21 @@ export function ClusterCanvas() {
   }
   const hotChunkIds = new Set<string>()
   for (const [id, count] of chunkDocCounts) {
-    if (count > hotThreshold && totalDocs > 0) {
-      hotChunkIds.add(id)
+    if (count > hotThreshold && totalDocs > 0) hotChunkIds.add(id)
+  }
+
+  const shardInsertPct = new Map<string, number>()
+  const insertEvents = events.filter((e) => e.type === 'insert')
+  for (const e of insertEvents) {
+    for (const sid of e.shardIds) {
+      shardInsertPct.set(sid, (shardInsertPct.get(sid) ?? 0) + 1)
+    }
+  }
+  const totalInserts = insertEvents.reduce((s, e) => s + e.shardIds.length, 0)
+  const hotShardIds = new Set<string>()
+  if (totalInserts > 0) {
+    for (const [sid, count] of shardInsertPct) {
+      if (count / totalInserts > 0.6) hotShardIds.add(sid)
     }
   }
 
@@ -79,14 +188,7 @@ export function ClusterCanvas() {
         className="w-full h-full"
       >
         <defs>
-          <marker
-            id="arrowhead"
-            markerWidth="8"
-            markerHeight="6"
-            refX="8"
-            refY="3"
-            orient="auto"
-          >
+          <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
             <path d="M0,0 L8,3 L0,6" fill="#00ED64" fillOpacity={0.4} />
           </marker>
         </defs>
@@ -96,13 +198,11 @@ export function ClusterCanvas() {
           to={{ x: layout.mongosPos.x, y: layout.mongosPos.y - 22 }}
           variant="data"
         />
-
         <ConnectionArrow
           from={{ x: layout.mongosPos.x + 50, y: layout.mongosPos.y }}
           to={{ x: layout.configPos.x - 60, y: layout.configPos.y }}
           variant="metadata"
         />
-
         {layout.shardPositions.map((pos, i) => (
           <ConnectionArrow
             key={i}
@@ -123,11 +223,41 @@ export function ClusterCanvas() {
             chunks={chunksByShard.get(shard.id) ?? []}
             maxSize={state.config.chunkMaxSize}
             hotChunkIds={hotChunkIds}
+            isHotShard={hotShardIds.has(shard.id)}
             x={layout.shardPositions[i]!.x}
             y={layout.shardPositions[i]!.y}
             index={i}
           />
         ))}
+
+        <AnimatePresence>
+          {particles.map((p) => (
+            <OpParticle
+              key={p.id}
+              from={p.from}
+              via={p.via}
+              to={p.to}
+              color={p.color}
+              onComplete={() => removeParticle(p.id)}
+            />
+          ))}
+          {migrations.map((m) => (
+            <MigrationAnim
+              key={m.id}
+              from={m.from}
+              to={m.to}
+              onComplete={() => removeMigration(m.id)}
+            />
+          ))}
+          {splits.map((s) => (
+            <ChunkSplitAnim
+              key={s.id}
+              x={s.x}
+              y={s.y}
+              onComplete={() => removeSplit(s.id)}
+            />
+          ))}
+        </AnimatePresence>
       </svg>
     </div>
   )

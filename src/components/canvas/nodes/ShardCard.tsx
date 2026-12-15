@@ -1,4 +1,5 @@
-import { HardDrive } from 'lucide-react'
+import { HardDrive, Flame } from 'lucide-react'
+import { motion } from 'framer-motion'
 import { ChunkTile } from '../ChunkTile'
 import { shardColors } from '../../../lib/theme'
 import type { Chunk, Shard } from '../../../engine/types'
@@ -8,12 +9,13 @@ interface Props {
   chunks: Chunk[]
   maxSize: number
   hotChunkIds: Set<string>
+  isHotShard: boolean
   x: number
   y: number
   index: number
 }
 
-export function ShardCard({ shard, chunks, maxSize, hotChunkIds, x, y, index }: Props) {
+export function ShardCard({ shard, chunks, maxSize, hotChunkIds, isHotShard, x, y, index }: Props) {
   const w = 140
   const baseH = 80
   const chunkRows = Math.ceil(chunks.length / 4)
@@ -22,12 +24,27 @@ export function ShardCard({ shard, chunks, maxSize, hotChunkIds, x, y, index }: 
 
   return (
     <g transform={`translate(${x - w / 2}, ${y})`}>
+      {isHotShard && (
+        <motion.rect
+          width={w + 4}
+          height={h + 4}
+          x={-2}
+          y={-2}
+          rx={12}
+          fill="none"
+          stroke="#FF4F00"
+          strokeWidth={2}
+          initial={{ opacity: 0.3 }}
+          animate={{ opacity: [0.3, 0.7, 0.3] }}
+          transition={{ duration: 1.5, repeat: Infinity }}
+        />
+      )}
       <rect
         width={w}
         height={h}
         rx={10}
         fill={`${tint}18`}
-        stroke={tint}
+        stroke={isHotShard ? '#FF4F00' : tint}
         strokeWidth={1}
       />
       <foreignObject x={0} y={0} width={w} height={h}>
@@ -35,6 +52,7 @@ export function ShardCard({ shard, chunks, maxSize, hotChunkIds, x, y, index }: 
           <div className="flex items-center gap-1.5 mb-1">
             <HardDrive size={12} style={{ color: tint }} />
             <span className="font-body text-xs text-off-white">{shard.id}</span>
+            {isHotShard && <Flame size={12} className="text-deep-orange" />}
           </div>
           <div className="flex gap-1 mb-2">
             {shard.members.map((m, i) => (
