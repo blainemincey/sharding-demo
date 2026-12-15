@@ -6,8 +6,8 @@ import type { SimulationState, ShardKeyField, Document } from '../types'
 function makeMinimalState(overrides: Partial<SimulationState> = {}): SimulationState {
   return {
     shards: [
-      { id: 's0', members: ['P', 'S', 'S'], zones: [], opsCapacity: 1000, currentOps: 0 },
-      { id: 's1', members: ['P', 'S', 'S'], zones: [], opsCapacity: 1000, currentOps: 0 },
+      { id: 's0', members: ['P', 'S', 'S'], zones: [], opsCapacity: 1000, currentOps: 0, readOps: 0, writeOps: 0 },
+      { id: 's1', members: ['P', 'S', 'S'], zones: [], opsCapacity: 1000, currentOps: 0, readOps: 0, writeOps: 0 },
     ],
     chunks: [{
       id: 'c0', min: [MIN_KEY], max: [MAX_KEY], shardId: 's0',
@@ -23,7 +23,7 @@ function makeMinimalState(overrides: Partial<SimulationState> = {}): SimulationS
       zones: [], balancerEnabled: true, seed: 42,
     },
     metrics: {
-      perShard: new Map(), routing: { singleShardReads: 0, multiShardReads: 0, scatterGatherReads: 0, singleShardWrites: 0 },
+      perShard: new Map(), routing: { singleShardReads: 0, multiShardReads: 0, scatterGatherReads: 0, singleShardWrites: 0, broadcastWrites: 0 },
       hotShardPct: 0, jumboCount: 1, migrationCount: 0, throughputCurve: [],
     },
     log: [],

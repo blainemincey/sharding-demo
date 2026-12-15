@@ -33,12 +33,17 @@ export interface Shard {
   zones: string[]
   opsCapacity: number
   currentOps: number
+  readOps: number
+  writeOps: number
 }
+
+export type ZoneTier = 'recent' | 'archive'
 
 export interface Zone {
   name: string
   shardIds: string[]
   keyRanges: { min: KeyBound; max: KeyBound }[]
+  tier?: ZoneTier
 }
 
 export interface Migration {
@@ -79,20 +84,37 @@ export interface QueryShape {
   fields: Record<string, QueryField>
 }
 
+export interface WriteTypeMix {
+  inserts: number
+  targetedUpdates: number
+  broadcastUpdates: number
+}
+
 export interface Workload {
   readWriteRatio: number
   queryShapes: QueryShape[]
   insertsPerTick: number
   queriesPerTick: number
+  writeTypes?: WriteTypeMix
+  recencySkew?: number
+  secondaryReads?: boolean
+}
+
+export interface PerShardMetrics {
+  dataSize: number
+  opsPerSec: number
+  readOps: number
+  writeOps: number
 }
 
 export interface Metrics {
-  perShard: Map<string, { dataSize: number; opsPerSec: number }>
+  perShard: Map<string, PerShardMetrics>
   routing: {
     singleShardReads: number
     multiShardReads: number
     scatterGatherReads: number
     singleShardWrites: number
+    broadcastWrites: number
   }
   hotShardPct: number
   jumboCount: number
@@ -127,7 +149,7 @@ export interface SimulationConfig {
 }
 
 export interface SimulationEvent {
-  type: 'insert' | 'query' | 'split' | 'migration' | 'jumbo' | 'balance'
+  type: 'insert' | 'query' | 'split' | 'migration' | 'jumbo' | 'balance' | 'update-targeted' | 'update-broadcast'
   detail: string
   shardIds: string[]
   routing?: 'targeted' | 'broadcast'
@@ -145,6 +167,7 @@ export interface SimulationState {
   log: LogEntry[]
   tick: number
   pendingMigrations: Migration[]
+  currentYear?: number
 }
 
 export interface PRNG {

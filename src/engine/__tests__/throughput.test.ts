@@ -5,7 +5,7 @@ import type { Shard } from '../types'
 function makeShards(count: number, capacity: number): Shard[] {
   return Array.from({ length: count }, (_, i) => ({
     id: `s${i}`, members: ['P' as const, 'S' as const, 'S' as const],
-    zones: [], opsCapacity: capacity, currentOps: 0,
+    zones: [], opsCapacity: capacity, currentOps: 0, readOps: 0, writeOps: 0,
   }))
 }
 

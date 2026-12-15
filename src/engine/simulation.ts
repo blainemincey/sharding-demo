@@ -6,12 +6,15 @@ import { shouldBalance, planMigrations, applyMigration } from './balancer'
 import { enforceZones } from './zones'
 
 export function createSimulation(config: SimulationConfig): SimulationState {
+  const currentYear = new Date().getFullYear()
   const shards: Shard[] = Array.from({ length: config.shardCount }, (_, i) => ({
     id: `shard-${i}`,
     members: ['P' as const, 'S' as const, 'S' as const],
     zones: [],
     opsCapacity: 1000,
     currentOps: 0,
+    readOps: 0,
+    writeOps: 0,
   }))
 
   const chunks = initializeChunks(config.shardKey, 'shard-0')
@@ -20,7 +23,7 @@ export function createSimulation(config: SimulationConfig): SimulationState {
 
   const metrics: Metrics = {
     perShard: new Map(),
-    routing: { singleShardReads: 0, multiShardReads: 0, scatterGatherReads: 0, singleShardWrites: 0 },
+    routing: { singleShardReads: 0, multiShardReads: 0, scatterGatherReads: 0, singleShardWrites: 0, broadcastWrites: 0 },
     hotShardPct: 0,
     jumboCount: 0,
     migrationCount: 0,
@@ -39,13 +42,15 @@ export function createSimulation(config: SimulationConfig): SimulationState {
     log: [],
     tick: 0,
     pendingMigrations: [],
+    currentYear,
   }
 }
 
 export function tick(state: SimulationState): { state: SimulationState; events: SimulationEvent[] } {
   const events: SimulationEvent[] = []
   let { chunks, documents, metrics, log } = state
-  const { shards, shardKey, zones, config } = state
+  const { shardKey, zones, config } = state
+  const shards = state.shards.map(s => ({ ...s, readOps: 0, writeOps: 0, currentOps: 0 }))
   const currentTick = state.tick + 1
 
   chunks = chunks.map(c => ({ ...c }))
@@ -55,8 +60,14 @@ export function tick(state: SimulationState): { state: SimulationState; events: 
     routing: { ...metrics.routing },
   }
 
-  const startIdx = currentTick * config.workload.insertsPerTick
-  const endIdx = Math.min(startIdx + config.workload.insertsPerTick, documents.length)
+  const writeTypes = config.workload.writeTypes ?? { inserts: 1, targetedUpdates: 0, broadcastUpdates: 0 }
+  const writesPerTick = config.workload.insertsPerTick
+  const insertCount = Math.round(writesPerTick * writeTypes.inserts)
+  const targetedUpdateCount = Math.round(writesPerTick * writeTypes.targetedUpdates)
+  const broadcastUpdateCount = writesPerTick - insertCount - targetedUpdateCount
+
+  const startIdx = currentTick * insertCount
+  const endIdx = Math.min(startIdx + insertCount, documents.length)
   const batch = documents.slice(startIdx, endIdx)
 
   for (const doc of batch) {
@@ -66,11 +77,48 @@ export function tick(state: SimulationState): { state: SimulationState; events: 
     chunk.docCount++
     chunk.dataSize++
 
+    const shard = shards.find(s => s.id === shardId)
+    if (shard) { shard.writeOps++; shard.currentOps++ }
+    metrics.routing.singleShardWrites++
+
     events.push({
       type: 'insert',
       detail: `Inserted doc to ${shardId}`,
       shardIds: [shardId],
       routing: 'targeted',
+    })
+  }
+
+  for (let u = 0; u < targetedUpdateCount; u++) {
+    const docIdx = currentTick * writesPerTick + insertCount + u
+    const doc = documents[docIdx % documents.length]
+    if (!doc) continue
+    const shardId = routeInsert(doc, shardKey, chunks)
+    const shard = shards.find(s => s.id === shardId)
+    if (shard) { shard.writeOps++; shard.currentOps++ }
+    metrics.routing.singleShardWrites++
+
+    events.push({
+      type: 'update-targeted',
+      detail: `Targeted update on ${shardId}`,
+      shardIds: [shardId],
+      routing: 'targeted',
+    })
+  }
+
+  for (let b = 0; b < broadcastUpdateCount; b++) {
+    const allShardIds = shards.map(s => s.id)
+    for (const shard of shards) {
+      shard.writeOps++
+      shard.currentOps++
+    }
+    metrics.routing.broadcastWrites++
+
+    events.push({
+      type: 'update-broadcast',
+      detail: `Broadcast update to ${allShardIds.length} shard(s)`,
+      shardIds: allShardIds,
+      routing: 'broadcast',
     })
   }
 
@@ -87,6 +135,11 @@ export function tick(state: SimulationState): { state: SimulationState; events: 
       }
     } else {
       metrics.routing.scatterGatherReads++
+    }
+
+    for (const sid of result.shardIds) {
+      const shard = shards.find(s => s.id === sid)
+      if (shard) { shard.readOps++; shard.currentOps++ }
     }
 
     events.push({
@@ -161,12 +214,15 @@ export function tick(state: SimulationState): { state: SimulationState; events: 
     metrics.perShard.set(shard.id, {
       dataSize: shardSizes.get(shard.id) ?? 0,
       opsPerSec: shard.opsCapacity,
+      readOps: shard.readOps,
+      writeOps: shard.writeOps,
     })
   }
 
   return {
     state: {
       ...state,
+      shards,
       chunks,
       metrics,
       log: [...log, { tick: currentTick, message: `Tick ${currentTick}: ${events.length} events`, type: 'info' }],

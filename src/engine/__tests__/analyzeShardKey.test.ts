@@ -4,8 +4,8 @@ import { MIN_KEY, MAX_KEY } from '../types'
 import type { Chunk, Shard, ShardKey, Workload, Document } from '../types'
 
 const shards: Shard[] = [
-  { id: 's0', members: ['P', 'S', 'S'], zones: [], opsCapacity: 1000, currentOps: 0 },
-  { id: 's1', members: ['P', 'S', 'S'], zones: [], opsCapacity: 1000, currentOps: 0 },
+  { id: 's0', members: ['P', 'S', 'S'], zones: [], opsCapacity: 1000, currentOps: 0, readOps: 0, writeOps: 0 },
+  { id: 's1', members: ['P', 'S', 'S'], zones: [], opsCapacity: 1000, currentOps: 0, readOps: 0, writeOps: 0 },
 ]
 
 const chunks: Chunk[] = [

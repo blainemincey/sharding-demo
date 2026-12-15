@@ -4,7 +4,7 @@ import { MIN_KEY, MAX_KEY } from '../types'
 import type { Chunk, Shard } from '../types'
 
 function makeShard(id: string, zones: string[] = []): Shard {
-  return { id, members: ['P', 'S', 'S'], zones, opsCapacity: 1000, currentOps: 0 }
+  return { id, members: ['P', 'S', 'S'], zones, opsCapacity: 1000, currentOps: 0, readOps: 0, writeOps: 0 }
 }
 
 describe('shouldBalance', () => {
