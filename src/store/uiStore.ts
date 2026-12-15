@@ -20,7 +20,7 @@ interface UIState {
 }
 
 export const useUIStore = create<UIState>((set) => ({
-  mode: 'sandbox',
+  mode: 'scenario',
   theme: 'dark',
   playbackSpeed: 1,
   isPlaying: false,

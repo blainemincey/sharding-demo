@@ -1,9 +1,9 @@
 import type { DatasetType } from '../../engine/types'
 
-const datasets: { value: DatasetType; label: string }[] = [
-  { value: 'leafybank', label: 'LeafyBank Messages' },
-  { value: 'ecommerce', label: 'E-Commerce Orders' },
-  { value: 'iot', label: 'IoT Telemetry' },
+const datasets: { value: DatasetType; label: string; hint: string }[] = [
+  { value: 'leafybank', label: 'LeafyBank Messages', hint: 'Skewed by power users' },
+  { value: 'ecommerce', label: 'E-Commerce Orders', hint: 'Date-heavy, seasonal' },
+  { value: 'iot', label: 'IoT Telemetry', hint: 'High-volume, time-series' },
 ]
 
 interface Props {
@@ -16,18 +16,21 @@ interface Props {
 export function DatasetPicker({ current, docCount, onChange, onDocCountChange }: Props) {
   return (
     <div className="space-y-2">
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         {datasets.map((d) => (
-          <label key={d.value} className="flex items-center gap-2 cursor-pointer text-sm text-off-white">
+          <label key={d.value} className="flex items-start gap-2 cursor-pointer">
             <input
               type="radio"
               name="dataset"
               value={d.value}
               checked={current === d.value}
               onChange={() => onChange(d.value)}
-              className="accent-spring-green"
+              className="accent-spring-green mt-0.5"
             />
-            {d.label}
+            <div>
+              <span className="text-sm text-off-white">{d.label}</span>
+              <span className="block text-[10px] text-off-white/40">{d.hint}</span>
+            </div>
           </label>
         ))}
       </div>

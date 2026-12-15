@@ -25,6 +25,15 @@ export function MongosNode({ x, y }: Props) {
           <span className="font-body text-xs text-off-white">mongos</span>
         </div>
       </foreignObject>
+      <text
+        x={w / 2}
+        y={h + 13}
+        textAnchor="middle"
+        className="fill-off-white/30 font-body"
+        fontSize={9}
+      >
+        Routes to the right shard
+      </text>
     </g>
   )
 }

@@ -51,9 +51,9 @@ export function ShardCard({ shard, chunks, maxSize, hotChunkIds, isHotShard, x, 
       />
       <foreignObject x={0} y={0} width={w} height={h}>
         <div className="p-2 h-full">
-          <div className="flex items-center gap-1.5 mb-1">
+          <div className="flex items-center gap-1.5 mb-0.5">
             <HardDrive size={12} style={{ color: tint }} />
-            <span className="font-body text-xs text-off-white">{shard.id}</span>
+            <span className="font-body text-xs text-off-white">Shard {index}</span>
             {tier && (
               <span className={`text-[9px] font-mono px-1 rounded ${tier === 'recent' ? 'bg-spring-green/20 text-spring-green' : 'bg-off-white/10 text-off-white/40'}`}>
                 {tier}
@@ -61,15 +61,20 @@ export function ShardCard({ shard, chunks, maxSize, hotChunkIds, isHotShard, x, 
             )}
             {isHotShard && <Flame size={12} className="text-deep-orange" />}
           </div>
-          <div className="flex gap-1 mb-2">
-            {shard.members.map((m, i) => (
-              <div
-                key={i}
-                className="w-2 h-2 rounded-full"
-                style={{ background: m === 'P' ? '#00ED64' : '#666' }}
-                title={m === 'P' ? 'Primary' : 'Secondary'}
-              />
-            ))}
+          <div className="flex items-center gap-2 mb-1">
+            <div className="flex gap-1">
+              {shard.members.map((m, i) => (
+                <div
+                  key={i}
+                  className="w-2 h-2 rounded-full"
+                  style={{ background: m === 'P' ? '#00ED64' : '#666' }}
+                  title={m === 'P' ? 'Primary' : 'Secondary'}
+                />
+              ))}
+            </div>
+            <span className="text-[9px] font-mono text-off-white/40">
+              {chunks.length} chunk{chunks.length !== 1 ? 's' : ''} · {chunks.reduce((s, c) => s + c.docCount, 0)} docs
+            </span>
           </div>
           <div className="flex flex-wrap gap-1">
             {chunks.map((c) => (

@@ -26,6 +26,15 @@ export function ConfigServerNode({ x, y }: Props) {
           <span className="font-body text-[11px] text-off-white">Config Servers</span>
         </div>
       </foreignObject>
+      <text
+        x={w / 2}
+        y={h + 13}
+        textAnchor="middle"
+        className="fill-off-white/30 font-body"
+        fontSize={9}
+      >
+        Tracks chunk locations
+      </text>
     </g>
   )
 }

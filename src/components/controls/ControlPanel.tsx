@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import { DatasetPicker } from './DatasetPicker'
 import { ShardKeyBuilder } from './ShardKeyBuilder'
 import { ClusterControls } from './ClusterControls'
@@ -10,8 +11,8 @@ import type { DatasetType, ShardKey, SimulationConfig, WriteTypeMix } from '../.
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-2">
-      <h3 className="font-body text-xs uppercase tracking-widest text-spring-green border-b border-spring-green/20 pb-1">
+    <div className="space-y-1.5">
+      <h3 className="font-body text-[10px] uppercase tracking-wider text-spring-green border-b border-spring-green/20 pb-0.5">
         {title}
       </h3>
       {children}
@@ -37,6 +38,7 @@ export function ControlPanel() {
   const [queryPattern, setQueryPattern] = useState(0)
   const [zipfSkew, setZipfSkew] = useState(1.0)
   const [recencySkew, setRecencySkew] = useState(0.5)
+  const [showAdvanced, setShowAdvanced] = useState(false)
 
   const rebuildSim = (overrides: Partial<SimulationConfig> = {}) => {
     const config: SimulationConfig = {
@@ -109,7 +111,7 @@ export function ControlPanel() {
   }
 
   return (
-    <aside className="h-full overflow-y-auto px-3 py-3 space-y-4 bg-slate border-r border-evergreen">
+    <aside className="h-full overflow-y-auto overflow-x-hidden min-w-0 px-2 py-2 space-y-3 bg-slate border-r border-evergreen">
       <Section title="Dataset">
         <DatasetPicker
           current={dataset}
@@ -134,37 +136,49 @@ export function ControlPanel() {
         />
       </Section>
 
-      {dataset === 'leafybank' && (
-        <Section title="Skew">
-          <ZipfSlider value={zipfSkew} onChange={setZipfSkew} />
-        </Section>
+      <button
+        onClick={() => setShowAdvanced(!showAdvanced)}
+        className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-off-white/40 hover:text-off-white/70 transition-colors w-full"
+      >
+        {showAdvanced ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+        Advanced
+      </button>
+
+      {showAdvanced && (
+        <>
+          {dataset === 'leafybank' && (
+            <Section title="Skew">
+              <ZipfSlider value={zipfSkew} onChange={setZipfSkew} />
+            </Section>
+          )}
+
+          <Section title="Workload">
+            <WorkloadControls
+              readWriteRatio={readWriteRatio}
+              selectedPattern={queryPattern}
+              recencySkew={recencySkew}
+              secondaryReads={state?.config.workload.secondaryReads ?? false}
+              onRatioChange={handleRatioChange}
+              onPatternChange={handlePatternChange}
+              onRecencySkewChange={(skew: number) => {
+                setRecencySkew(skew)
+                setWorkloadMix({ recencySkew: skew })
+              }}
+              onSecondaryReadsToggle={toggleSecondaryReads}
+              onWritePresetChange={(mix: WriteTypeMix) => setWorkloadMix({ writeTypes: mix })}
+            />
+          </Section>
+
+          <Section title="Zones">
+            <ZoneEditor
+              zones={state?.zones ?? []}
+              shardCount={shardCount}
+              onAdd={addZone}
+              onRemove={removeZone}
+            />
+          </Section>
+        </>
       )}
-
-      <Section title="Workload">
-        <WorkloadControls
-          readWriteRatio={readWriteRatio}
-          selectedPattern={queryPattern}
-          recencySkew={recencySkew}
-          secondaryReads={state?.config.workload.secondaryReads ?? false}
-          onRatioChange={handleRatioChange}
-          onPatternChange={handlePatternChange}
-          onRecencySkewChange={(skew: number) => {
-            setRecencySkew(skew)
-            setWorkloadMix({ recencySkew: skew })
-          }}
-          onSecondaryReadsToggle={toggleSecondaryReads}
-          onWritePresetChange={(mix: WriteTypeMix) => setWorkloadMix({ writeTypes: mix })}
-        />
-      </Section>
-
-      <Section title="Zones">
-        <ZoneEditor
-          zones={state?.zones ?? []}
-          shardCount={shardCount}
-          onAdd={addZone}
-          onRemove={removeZone}
-        />
-      </Section>
     </aside>
   )
 }

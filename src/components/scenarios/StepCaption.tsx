@@ -12,23 +12,23 @@ export function StepCaption({ step, stepIndex, totalSteps }: Props) {
     <AnimatePresence mode="wait">
       <motion.div
         key={stepIndex}
-        initial={{ opacity: 0, y: 12 }}
+        initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -12 }}
-        transition={{ duration: 0.3 }}
-        className="absolute bottom-4 left-1/2 -translate-x-1/2 max-w-[600px] w-[90%] z-20"
+        exit={{ opacity: 0, y: -10 }}
+        transition={{ duration: 0.25 }}
+        className="absolute bottom-[30%] left-1/2 -translate-x-1/2 max-w-[520px] w-[85%] z-20 pointer-events-none"
       >
-        <div className="bg-slate/95 border border-evergreen rounded-lg px-5 py-3 backdrop-blur-sm">
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-off-white/40 text-[10px] font-mono">
-              {stepIndex + 1} / {totalSteps}
+        <div className="bg-[#001a24]/90 border border-spring-green/25 rounded-lg px-5 py-3 backdrop-blur-md shadow-lg shadow-spring-green/10 pointer-events-auto">
+          <div className="flex items-center gap-3 mb-1">
+            <span className="text-spring-green text-[10px] font-mono font-semibold bg-spring-green/10 px-2 py-0.5 rounded">
+              Step {stepIndex + 1} of {totalSteps}
             </span>
           </div>
-          <p className="text-off-white font-body text-sm leading-relaxed">
+          <p className="text-off-white text-[15px] font-body leading-relaxed">
             {step.caption}
           </p>
           {step.command && (
-            <div className="mt-2 inline-block bg-evergreen rounded px-3 py-1">
+            <div className="mt-2 inline-block bg-evergreen/60 rounded px-3 py-1">
               <code className="text-spring-green font-mono text-xs">{step.command}</code>
             </div>
           )}

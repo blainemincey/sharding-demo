@@ -3,6 +3,24 @@ import { Copy, Check } from 'lucide-react'
 import type { ShardKey, KeyFieldType, DatasetType } from '../../engine/types'
 import { DATASET_FIELDS } from '../../engine/datasets'
 
+const FIELD_HINTS: Record<string, string> = {
+  _id: 'Unique per doc — even distribution but no query locality',
+  userId: 'Groups a user\'s data on one shard — great for user-scoped queries',
+  timestamp: 'Monotonically increasing — all writes hit the last shard',
+  category: 'Low cardinality — only a few distinct values, limits chunk splits',
+  region: 'Low cardinality — creates hotspots if traffic is regional',
+  orderId: 'Sequential — same monotonic problem as timestamp',
+  customerId: 'High cardinality — good distribution for customer lookups',
+  createdAt: 'Monotonically increasing — creates a write hotspot',
+  orderDate: 'Date-based — can create jumbo chunks in busy periods',
+  year: 'Very low cardinality — at most a few chunks, can\'t split further',
+  status: 'Extremely low cardinality — only 5 values, unusable alone',
+  deviceId: 'High cardinality — evenly distributes device data',
+  ts: 'Monotonically increasing — all new readings hit one shard',
+  siteId: 'Groups by site — good for site-scoped queries',
+  reading: 'Numeric value — no query locality, rarely useful as shard key',
+}
+
 interface Props {
   dataset: DatasetType
   shardKey: ShardKey
@@ -44,6 +62,8 @@ export function ShardKeyBuilder({ dataset, shardKey, onChange }: Props) {
     setTimeout(() => setCopied(false), 1500)
   }
 
+  const activeHint = shardKey.length === 1 ? FIELD_HINTS[shardKey[0]!.field] : null
+
   return (
     <div className="space-y-2">
       <div className="space-y-1">
@@ -75,6 +95,16 @@ export function ShardKeyBuilder({ dataset, shardKey, onChange }: Props) {
           )
         })}
       </div>
+
+      {activeHint && (
+        <p className="text-[10px] text-chrome-yellow/70 leading-tight">{activeHint}</p>
+      )}
+
+      {shardKey.length > 1 && (
+        <p className="text-[10px] text-spring-green/50 leading-tight">
+          Compound key — first field determines distribution, additional fields enable finer splits
+        </p>
+      )}
 
       {shardKey.length > 0 && (
         <div className="relative bg-[#001520] rounded p-2">
