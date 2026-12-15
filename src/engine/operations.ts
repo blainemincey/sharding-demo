@@ -1,4 +1,4 @@
-import type { SimulationState, ShardKeyField, ShardKey, ReshardPhase, KeyBound, Zone, Migration } from './types'
+import type { SimulationState, ShardKeyField, ShardKey, ReshardPhase, KeyBound, Migration } from './types'
 import { MIN_KEY, MAX_KEY } from './types'
 import { extractKeyBound, initializeChunks, findChunkForKey } from './chunks'
 import { compareKeyBounds } from './keyCompare'

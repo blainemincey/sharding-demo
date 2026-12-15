@@ -2,7 +2,7 @@ import { HardDrive, Flame } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { ChunkTile } from '../ChunkTile'
 import { shardColors } from '../../../lib/theme'
-import type { Chunk, Shard } from '../../../engine/types'
+import type { Chunk, Shard, ZoneTier } from '../../../engine/types'
 
 interface Props {
   shard: Shard
@@ -13,17 +13,19 @@ interface Props {
   x: number
   y: number
   index: number
+  tier?: ZoneTier
 }
 
-export function ShardCard({ shard, chunks, maxSize, hotChunkIds, isHotShard, x, y, index }: Props) {
+export function ShardCard({ shard, chunks, maxSize, hotChunkIds, isHotShard, x, y, index, tier }: Props) {
   const w = 140
   const baseH = 80
   const chunkRows = Math.ceil(chunks.length / 4)
   const h = baseH + chunkRows * 36
   const tint = shardColors[index % shardColors.length]!
+  const tierOpacity = tier === 'archive' ? 0.4 : 1
 
   return (
-    <g transform={`translate(${x - w / 2}, ${y})`}>
+    <g transform={`translate(${x - w / 2}, ${y})`} opacity={tierOpacity}>
       {isHotShard && (
         <motion.rect
           width={w + 4}
@@ -52,6 +54,11 @@ export function ShardCard({ shard, chunks, maxSize, hotChunkIds, isHotShard, x, 
           <div className="flex items-center gap-1.5 mb-1">
             <HardDrive size={12} style={{ color: tint }} />
             <span className="font-body text-xs text-off-white">{shard.id}</span>
+            {tier && (
+              <span className={`text-[9px] font-mono px-1 rounded ${tier === 'recent' ? 'bg-spring-green/20 text-spring-green' : 'bg-off-white/10 text-off-white/40'}`}>
+                {tier}
+              </span>
+            )}
             {isHotShard && <Flame size={12} className="text-deep-orange" />}
           </div>
           <div className="flex gap-1 mb-2">

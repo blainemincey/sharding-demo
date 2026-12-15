@@ -91,7 +91,7 @@ export function ClusterCanvas({ overrideState }: ClusterCanvasProps = {}) {
     const newSplits: ActiveSplit[] = []
 
     for (const event of events) {
-      if ((event.type === 'insert' || event.type === 'query') && newParticles.length < MAX_PARTICLES) {
+      if ((event.type === 'insert' || event.type === 'query' || event.type === 'update-targeted' || event.type === 'update-broadcast') && newParticles.length < MAX_PARTICLES) {
         for (const shardId of event.shardIds) {
           if (newParticles.length >= MAX_PARTICLES) break
           const shardPos = layout.shardPosMap.get(shardId)
@@ -101,7 +101,7 @@ export function ClusterCanvas({ overrideState }: ClusterCanvasProps = {}) {
             from: layout.appPos,
             via: layout.mongosPos,
             to: { x: shardPos.x, y: shardPos.y + 20 },
-            color: event.type === 'query' ? '#00ED64' : '#B1FF05',
+            color: event.type === 'query' ? '#00ED64' : event.type === 'update-broadcast' ? '#FF4F00' : '#B1FF05',
           })
         }
       }
@@ -185,6 +185,15 @@ export function ClusterCanvas({ overrideState }: ClusterCanvasProps = {}) {
     chunksByShard.set(chunk.shardId, list)
   }
 
+  const shardTiers = new Map<string, import('../../engine/types').ZoneTier>()
+  for (const zone of state.zones) {
+    if (zone.tier) {
+      for (const sid of zone.shardIds) {
+        shardTiers.set(sid, zone.tier)
+      }
+    }
+  }
+
   return (
     <div ref={containerRef} className="h-full w-full overflow-hidden">
       <svg
@@ -233,6 +242,7 @@ export function ClusterCanvas({ overrideState }: ClusterCanvasProps = {}) {
             x={layout.shardPositions[i]!.x}
             y={layout.shardPositions[i]!.y}
             index={i}
+            tier={shardTiers.get(shard.id)}
           />
         ))}
 

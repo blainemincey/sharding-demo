@@ -42,9 +42,14 @@ export function useKeyboardShortcuts() {
         }
       }
 
-      const num = parseInt(e.key)
-      if (num >= 1 && num <= 8 && num <= SCENARIOS.length) {
-        setScenario(SCENARIOS[num - 1]!.id)
+      if (e.key === '0') {
+        const idx = SCENARIOS.findIndex((s) => s.id === 'shard-by-year')
+        if (idx >= 0) setScenario(SCENARIOS[idx]!.id)
+      } else {
+        const num = parseInt(e.key)
+        if (num >= 1 && num <= 9 && num <= SCENARIOS.length) {
+          setScenario(SCENARIOS[num - 1]!.id)
+        }
       }
     }
 

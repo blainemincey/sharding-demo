@@ -6,7 +6,7 @@ import { WorkloadControls, queryPatterns } from './WorkloadControls'
 import { ZipfSlider } from './ZipfSlider'
 import { ZoneEditor } from './ZoneEditor'
 import { useSimulationStore } from '../../store/simulationStore'
-import type { DatasetType, ShardKey, SimulationConfig } from '../../engine/types'
+import type { DatasetType, ShardKey, SimulationConfig, WriteTypeMix } from '../../engine/types'
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -25,6 +25,8 @@ export function ControlPanel() {
   const setBalancer = useSimulationStore((s) => s.setBalancer)
   const addZone = useSimulationStore((s) => s.addZone)
   const removeZone = useSimulationStore((s) => s.removeZone)
+  const toggleSecondaryReads = useSimulationStore((s) => s.toggleSecondaryReads)
+  const setWorkloadMix = useSimulationStore((s) => s.setWorkloadMix)
 
   const [dataset, setDataset] = useState<DatasetType>('leafybank')
   const [docCount, setDocCount] = useState(1000)
@@ -34,6 +36,7 @@ export function ControlPanel() {
   const [readWriteRatio, setReadWriteRatio] = useState(0.5)
   const [queryPattern, setQueryPattern] = useState(0)
   const [zipfSkew, setZipfSkew] = useState(1.0)
+  const [recencySkew, setRecencySkew] = useState(0.5)
 
   const rebuildSim = (overrides: Partial<SimulationConfig> = {}) => {
     const config: SimulationConfig = {
@@ -141,8 +144,16 @@ export function ControlPanel() {
         <WorkloadControls
           readWriteRatio={readWriteRatio}
           selectedPattern={queryPattern}
+          recencySkew={recencySkew}
+          secondaryReads={state?.config.workload.secondaryReads ?? false}
           onRatioChange={handleRatioChange}
           onPatternChange={handlePatternChange}
+          onRecencySkewChange={(skew: number) => {
+            setRecencySkew(skew)
+            setWorkloadMix({ recencySkew: skew })
+          }}
+          onSecondaryReadsToggle={toggleSecondaryReads}
+          onWritePresetChange={(mix: WriteTypeMix) => setWorkloadMix({ writeTypes: mix })}
         />
       </Section>
 

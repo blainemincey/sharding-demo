@@ -1,11 +1,11 @@
-import type { SimulationConfig, Zone } from '../../engine/types'
+import type { SimulationConfig, Zone, WriteTypeMix } from '../../engine/types'
 
 export interface ScenarioStep {
   config?: Partial<SimulationConfig>
   caption: string
   command?: string
   duration: number
-  action?: 'refine' | 'reshard' | 'addShards' | 'setZones'
+  action?: 'refine' | 'reshard' | 'addShards' | 'setZones' | 'advanceYear' | 'moveZoneBoundary' | 'toggleSecondaryReads' | 'setWorkloadMix' | 'initTripleCompare'
   actionPayload?: unknown
 }
 
@@ -246,6 +246,154 @@ export const SCENARIOS: Scenario[] = [
         caption: 'reshardCollection rebuilds the collection online under {userId: 1}. Brief write block at commit, then targeted queries resume.',
         command: 'db.adminCommand({ reshardCollection: "db.messages", key: { userId: 1 } })',
         duration: 10,
+      },
+    ],
+  },
+  {
+    id: 'write-vs-read',
+    name: '9. Write-heavy vs. Read-heavy',
+    steps: [
+      {
+        action: 'initTripleCompare',
+        actionPayload: {
+          configs: [
+            {
+              ...base,
+              dataset: 'ecommerce' as const,
+              datasetConfig: { docCount: 500 },
+              shardKey: [{ field: 'createdAt', type: 'range' }],
+              workload: {
+                readWriteRatio: 0.1, queryShapes: [{ type: 'range', fields: { createdAt: { gte: 0, lte: 999999999 } } }],
+                insertsPerTick: 20, queriesPerTick: 2,
+                writeTypes: { inserts: 1, targetedUpdates: 0, broadcastUpdates: 0 } as WriteTypeMix,
+              },
+            },
+            {
+              ...base,
+              dataset: 'ecommerce' as const,
+              datasetConfig: { docCount: 500 },
+              shardKey: [{ field: 'orderId', type: 'hashed' }],
+              workload: {
+                readWriteRatio: 0.1, queryShapes: [{ type: 'equality', fields: { orderId: { eq: 1 } } }],
+                insertsPerTick: 20, queriesPerTick: 2,
+                writeTypes: { inserts: 1, targetedUpdates: 0, broadcastUpdates: 0 } as WriteTypeMix,
+              },
+            },
+            {
+              ...base,
+              dataset: 'ecommerce' as const,
+              datasetConfig: { docCount: 500 },
+              shardKey: [{ field: 'customerId', type: 'range' }, { field: 'orderId', type: 'range' }],
+              workload: {
+                readWriteRatio: 0.1, queryShapes: [{ type: 'equality', fields: { customerId: { eq: 'c10' } } }],
+                insertsPerTick: 20, queriesPerTick: 2,
+                writeTypes: { inserts: 1, targetedUpdates: 0, broadcastUpdates: 0 } as WriteTypeMix,
+              },
+            },
+          ],
+        },
+        caption: '90% inserts across three keys. Hashed and compound spread writes evenly; {createdAt: 1} piles them on the max-key shard.',
+        duration: 8,
+      },
+      {
+        action: 'setWorkloadMix',
+        actionPayload: { readWriteRatio: 0.9, writeTypes: { inserts: 0.5, targetedUpdates: 0.3, broadcastUpdates: 0.2 } },
+        caption: 'Flip to 90% reads with range queries. Hashed key turns every read into scatter-gather. Compound and range keys win.',
+        duration: 8,
+      },
+      {
+        action: 'addShards',
+        actionPayload: 6,
+        caption: 'Scale from 3 to 6 shards. Read and write throughput curves diverge — writes only scale when spread evenly.',
+        duration: 8,
+      },
+      {
+        action: 'toggleSecondaryReads',
+        actionPayload: null,
+        caption: 'Turn on secondary reads (readPreference: secondaryPreferred). Read capacity jumps without adding shards — the first lever before sharding.',
+        command: 'db.getMongo().setReadPref("secondaryPreferred")',
+        duration: 8,
+      },
+      {
+        caption: 'Writes scale with shards. Reads scale with targeting.',
+        duration: 5,
+      },
+    ],
+  },
+  {
+    id: 'shard-by-year',
+    name: '10. Can We Shard by Year?',
+    steps: [
+      {
+        config: {
+          ...base,
+          dataset: 'ecommerce' as const,
+          datasetConfig: { docCount: 1000 },
+          shardKey: [{ field: 'year', type: 'range' }],
+          shardCount: 3,
+          chunkMaxSize: 64,
+          workload: {
+            readWriteRatio: 0.5,
+            queryShapes: [{ type: 'equality', fields: { year: { eq: new Date().getFullYear() } } }],
+            insertsPerTick: 15,
+            queriesPerTick: 10,
+            recencySkew: 0.8,
+          },
+        },
+        caption: '{year: 1} creates ~6 chunks max. All inserts and 80% of reads hit the current-year shard. It turns jumbo fast.',
+        command: 'sh.shardCollection("db.orders", { year: 1 })',
+        duration: 8,
+      },
+      {
+        action: 'addShards',
+        actionPayload: 8,
+        caption: 'Adding shards 4 through 8 leaves them empty. The balancer has nothing to move — all data is pinned to a few year chunks.',
+        duration: 6,
+      },
+      {
+        action: 'advanceYear',
+        actionPayload: null,
+        caption: '"Advance to Jan 1" — the hot spot jumps to the new year\'s chunk. Last year\'s shard goes cold overnight.',
+        duration: 6,
+      },
+      {
+        action: 'refine',
+        actionPayload: [{ field: 'customerId', type: 'range' }],
+        caption: 'refineCollectionShardKey adds customerId. The jumbo chunk becomes splittable, but inserts still concentrate on the current year.',
+        command: 'db.adminCommand({ refineCollectionShardKey: "db.orders", key: { year: 1, customerId: 1 } })',
+        duration: 8,
+      },
+      {
+        action: 'reshard',
+        actionPayload: [{ field: 'customerId', type: 'range' }, { field: 'orderDate', type: 'range' }],
+        caption: 'reshardCollection to {customerId: 1, orderDate: 1}. Even writes, targeted customer + date-range reads.',
+        command: 'db.adminCommand({ reshardCollection: "db.orders", key: { customerId: 1, orderDate: 1 } })',
+        duration: 10,
+      },
+      {
+        action: 'setZones',
+        actionPayload: [
+          { name: 'recent', shardIds: ['shard-0', 'shard-1', 'shard-2', 'shard-3'], keyRanges: [{ min: [2025], max: [9999] }], tier: 'recent' } as Zone,
+          { name: 'archive', shardIds: ['shard-4', 'shard-5', 'shard-6', 'shard-7'], keyRanges: [{ min: [0], max: [2025] }], tier: 'archive' } as Zone,
+        ],
+        config: {
+          ...base,
+          dataset: 'ecommerce' as const,
+          datasetConfig: { docCount: 1000 },
+          shardKey: [{ field: 'orderDate', type: 'range' }],
+          shardCount: 8,
+          chunkMaxSize: 64,
+        },
+        caption: '{orderDate: 1} with recent/archive zones. Recent data on fast shards, archive on dense storage. Legit for hot/cold tiering.',
+        command: 'sh.addShardToZone("shard-0", "recent")',
+        duration: 8,
+      },
+      {
+        action: 'moveZoneBoundary',
+        actionPayload: 2026,
+        caption: '"Move recent boundary" — stop balancer, update zone range, restart. Migrations flow from recent to archive. Someone has to do this on a schedule.',
+        command: 'sh.stopBalancer(); sh.updateZoneKeyRange(...); sh.startBalancer()',
+        duration: 8,
       },
     ],
   },

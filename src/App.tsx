@@ -32,6 +32,7 @@ export default function App() {
   const init = useSimulationStore((s) => s.init)
   const state = useSimulationStore((s) => s.state)
   const tickCompare = useSimulationStore((s) => s.tickCompare)
+  const tickCompare2 = useSimulationStore((s) => s.tickCompare2)
   const isPlaying = useUIStore((s) => s.isPlaying)
   const mode = useUIStore((s) => s.mode)
 
@@ -53,13 +54,14 @@ export default function App() {
     const loop = (ts: number) => {
       if (ts - compareLastTick.current >= interval) {
         tickCompare()
+        tickCompare2()
         compareLastTick.current = ts
       }
       rafId = requestAnimationFrame(loop)
     }
     rafId = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(rafId)
-  }, [mode, isPlaying, tickCompare, playbackSpeed])
+  }, [mode, isPlaying, tickCompare, tickCompare2, playbackSpeed])
 
   return (
     <AppShell

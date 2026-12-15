@@ -5,7 +5,7 @@ import { SCENARIOS } from './scenarioDefs'
 import { StepCaption } from './StepCaption'
 import { ReshardOverlay } from '../shared/ReshardOverlay'
 import type { ScenarioStep } from './scenarioDefs'
-import type { SimulationConfig, Zone, ShardKeyField } from '../../engine/types'
+import type { SimulationConfig, Zone, ShardKeyField, WriteTypeMix } from '../../engine/types'
 
 export function ScenarioRunner() {
   const scenarioId = useUIStore((s) => s.activeScenarioId)
@@ -16,6 +16,14 @@ export function ScenarioRunner() {
   const refine = useSimulationStore((s) => s.refine)
   const reshard = useSimulationStore((s) => s.reshard)
   const addZone = useSimulationStore((s) => s.addZone)
+  const advanceYear = useSimulationStore((s) => s.advanceYear)
+  const moveZoneBoundary = useSimulationStore((s) => s.moveZoneBoundary)
+  const toggleSecondaryReads = useSimulationStore((s) => s.toggleSecondaryReads)
+  const setWorkloadMix = useSimulationStore((s) => s.setWorkloadMix)
+  const initCompare = useSimulationStore((s) => s.initCompare)
+  const initCompare2 = useSimulationStore((s) => s.initCompare2)
+  const setShardCount = useSimulationStore((s) => s.setShardCount)
+  const setCompareShardCount = useSimulationStore((s) => s.setCompareShardCount)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const appliedRef = useRef<string>('')
   const [reshardOverlay, setReshardOverlay] = useState<{
@@ -45,11 +53,30 @@ export function ScenarioRunner() {
       } else if (step.action === 'setZones' && step.actionPayload) {
         const zones = step.actionPayload as Zone[]
         for (const z of zones) addZone(z)
+      } else if (step.action === 'addShards' && step.actionPayload) {
+        const target = step.actionPayload as number
+        setShardCount(target)
+        setCompareShardCount(target, 'compare')
+        setCompareShardCount(target, 'compare2')
+      } else if (step.action === 'advanceYear') {
+        advanceYear()
+      } else if (step.action === 'moveZoneBoundary' && step.actionPayload) {
+        moveZoneBoundary(step.actionPayload as number)
+      } else if (step.action === 'toggleSecondaryReads') {
+        toggleSecondaryReads()
+      } else if (step.action === 'setWorkloadMix' && step.actionPayload) {
+        setWorkloadMix(step.actionPayload as Partial<{ readWriteRatio: number; writeTypes: WriteTypeMix; recencySkew: number; secondaryReads: boolean }>)
+      } else if (step.action === 'initTripleCompare' && step.actionPayload) {
+        const { configs } = step.actionPayload as { configs: SimulationConfig[] }
+        if (configs[0]) init(configs[0])
+        if (configs[1]) initCompare(configs[1])
+        if (configs[2]) initCompare2(configs[2])
+        useUIStore.getState().setMode('compare')
       }
 
       setPlaying(true)
     },
-    [init, refine, reshard, addZone, setPlaying],
+    [init, refine, reshard, addZone, setPlaying, advanceYear, moveZoneBoundary, toggleSecondaryReads, setWorkloadMix, initCompare, initCompare2, setShardCount, setCompareShardCount],
   )
 
   useEffect(() => {
