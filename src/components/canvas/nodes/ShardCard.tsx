@@ -14,9 +14,10 @@ interface Props {
   y: number
   index: number
   tier?: ZoneTier
+  zoneName?: string
 }
 
-export function ShardCard({ shard, chunks, maxSize, hotChunkIds, isHotShard, x, y, index, tier }: Props) {
+export function ShardCard({ shard, chunks, maxSize, hotChunkIds, isHotShard, x, y, index, tier, zoneName }: Props) {
   const w = 140
   const baseH = 80
   const chunkRows = Math.ceil(chunks.length / 4)
@@ -54,6 +55,11 @@ export function ShardCard({ shard, chunks, maxSize, hotChunkIds, isHotShard, x, 
           <div className="flex items-center gap-1.5 mb-0.5">
             <HardDrive size={12} style={{ color: tint }} />
             <span className="font-body text-xs text-off-white">Shard {index}</span>
+            {zoneName && (
+              <span className="text-[9px] font-mono px-1 rounded bg-chrome-yellow/20 text-chrome-yellow">
+                {zoneName}
+              </span>
+            )}
             {tier && (
               <span className={`text-[9px] font-mono px-1 rounded ${tier === 'recent' ? 'bg-spring-green/20 text-spring-green' : 'bg-off-white/10 text-off-white/40'}`}>
                 {tier}

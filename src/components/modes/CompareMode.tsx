@@ -21,6 +21,11 @@ const defaultCompareConfig: SimulationConfig = {
   seed: 42,
 }
 
+function formatKey(state: { config: { shardKey: { field: string; type: string }[] } } | null): string {
+  if (!state) return '?'
+  return state.config.shardKey.map(f => `${f.field}: ${f.type === 'hashed' ? '"hashed"' : '1'}`).join(', ')
+}
+
 export function CompareMode() {
   const state = useSimulationStore((s) => s.state)
   const compareState = useSimulationStore((s) => s.compareState)
@@ -39,20 +44,20 @@ export function CompareMode() {
     return (
       <div className="relative w-full h-full flex">
         <div className="w-1/3 h-full border-r border-evergreen relative">
-          <div className="absolute top-2 left-2 z-10 bg-evergreen/80 rounded px-2 py-0.5 text-xs font-body text-spring-green">
-            Key A
+          <div className="absolute top-2 left-2 z-10 bg-evergreen/80 rounded px-2 py-1 text-[10px] font-mono text-spring-green">
+            {`{ ${formatKey(state)} }`}
           </div>
           <ClusterCanvas />
         </div>
         <div className="w-1/3 h-full border-r border-evergreen relative">
-          <div className="absolute top-2 left-2 z-10 bg-evergreen/80 rounded px-2 py-0.5 text-xs font-body text-deep-orange">
-            Key B
+          <div className="absolute top-2 left-2 z-10 bg-evergreen/80 rounded px-2 py-1 text-[10px] font-mono text-deep-orange">
+            {`{ ${formatKey(compareState)} }`}
           </div>
           <ClusterCanvas overrideState={compareState} />
         </div>
         <div className="w-1/3 h-full relative">
-          <div className="absolute top-2 left-2 z-10 bg-evergreen/80 rounded px-2 py-0.5 text-xs font-body text-lavender">
-            Key C
+          <div className="absolute top-2 left-2 z-10 bg-evergreen/80 rounded px-2 py-1 text-[10px] font-mono text-lavender">
+            {`{ ${formatKey(compareState2)} }`}
           </div>
           <ClusterCanvas overrideState={compareState2} />
         </div>
@@ -68,14 +73,14 @@ export function CompareMode() {
   return (
     <div className="relative w-full h-full flex">
       <div className="w-1/2 h-full border-r border-evergreen relative">
-        <div className="absolute top-2 left-2 z-10 bg-evergreen/80 rounded px-2 py-0.5 text-xs font-body text-spring-green">
-          Key A
+        <div className="absolute top-2 left-2 z-10 bg-evergreen/80 rounded px-2 py-1 text-[10px] font-mono text-spring-green">
+          {`{ ${formatKey(state)} }`}
         </div>
         <ClusterCanvas />
       </div>
       <div className="w-1/2 h-full relative">
-        <div className="absolute top-2 left-2 z-10 bg-evergreen/80 rounded px-2 py-0.5 text-xs font-body text-deep-orange">
-          Key B
+        <div className="absolute top-2 left-2 z-10 bg-evergreen/80 rounded px-2 py-1 text-[10px] font-mono text-deep-orange">
+          {`{ ${formatKey(compareState)} }`}
         </div>
         <ClusterCanvas overrideState={compareState} />
       </div>

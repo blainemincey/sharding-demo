@@ -186,7 +186,11 @@ export function ClusterCanvas({ overrideState }: ClusterCanvasProps = {}) {
   }
 
   const shardTiers = new Map<string, import('../../engine/types').ZoneTier>()
+  const shardZoneNames = new Map<string, string>()
   for (const zone of state.zones) {
+    for (const sid of zone.shardIds) {
+      shardZoneNames.set(sid, zone.name)
+    }
     if (zone.tier) {
       for (const sid of zone.shardIds) {
         shardTiers.set(sid, zone.tier)
@@ -243,6 +247,7 @@ export function ClusterCanvas({ overrideState }: ClusterCanvasProps = {}) {
             y={layout.shardPositions[i]!.y}
             index={i}
             tier={shardTiers.get(shard.id)}
+            zoneName={shardZoneNames.get(shard.id)}
           />
         ))}
 
