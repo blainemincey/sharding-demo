@@ -2,39 +2,63 @@
 
 A presentation-grade single-page web app that simulates a MongoDB sharded cluster for live customer demos. Built with Vite, React 18, TypeScript, Tailwind CSS v4, Framer Motion, and Zustand.
 
-## Setup
+## Quick Start
+
+```bash
+./start.sh           # builds and serves at http://localhost:4173
+./start.sh dev       # dev server with HMR at http://localhost:5173
+./start.sh build     # production build only (output in dist/)
+```
+
+Or manually:
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open `http://localhost:5173` in a browser.
-
-## Build
+## Deploy to a VPS
 
 ```bash
-npm run build
+docker build -t shard-lab .
+docker run -d -p 80:80 --name shard-lab shard-lab
 ```
 
-Produces a static site in `dist/` suitable for any CDN or file server.
+The multi-stage Dockerfile builds the app with Node and serves it with nginx. The final image is small and production-ready.
 
-## Testing
+## How It Works
 
-**Unit tests (engine logic):**
-```bash
-npm run test
-```
+Shard Lab runs a pure-TypeScript simulation engine in the browser. There is no backend. The engine models documents, chunks, shard keys, a balancer, and zone-aware routing. The React frontend renders an animated SVG cluster canvas with real-time metrics.
 
-99 Vitest tests covering PRNG, hashing, key comparison, datasets, chunks, routing, balancer, zones, throughput, operations, simulation orchestrator, and workload model.
+### Canvas Callouts
 
-**Smoke tests with screenshots:**
-```bash
-npx playwright install chromium
-npx playwright test
-```
+Each node in the architecture diagram has a label explaining its role:
+- **Application** — "Your app sends queries"
+- **mongos** — "Routes to the right shard"
+- **Config Servers** — "Tracks chunk locations"
+- **Shard cards** — show chunk count, document count, and replica set dots (P/S/S)
 
-Generates screenshots in `screenshots/` for each scenario and mode.
+### Activity Feed
+
+The bottom bar summarizes each simulation tick in plain language: how many docs were inserted and where, how many queries were targeted vs. scatter-gather, balancer migrations, chunk splits, and jumbo chunk alerts.
+
+### Controls
+
+The left panel shows three sections by default:
+- **Dataset** — LeafyBank Messages, E-Commerce Orders, or IoT Telemetry, each with a hint about its data characteristics
+- **Shard Key** — toggle fields on/off with range or hashed type; contextual hints explain tradeoffs per field
+- **Cluster** — shard count and chunk size
+
+An **Advanced** toggle reveals Skew, Workload, and Zone controls.
+
+## Modes
+
+| Mode | Purpose |
+|------|---------|
+| **Scenario** | Guided 10-scenario walkthrough with step captions and auto-advance |
+| **Sandbox** | Full controls, free exploration |
+| **Compare** | Side-by-side two or three shard keys with metrics diff |
+| **Presenter** | Canvas-only with enlarged display |
 
 ## Scenarios
 
@@ -90,12 +114,34 @@ Triple compare: `{createdAt: 1}` vs `{orderId: "hashed"}` vs `{customerId: 1, or
 | 1-9 | Jump to scenario 1-9 |
 | 0 | Jump to scenario 10 |
 
-## Modes
+## Testing
 
-- **Sandbox**: full controls, free exploration
-- **Scenario**: guided 10-scenario walkthrough with auto-advance
-- **Compare**: side-by-side two or three shard keys with metrics diff
-- **Presenter**: canvas-only with enlarged display
+**Unit tests (engine logic):**
+```bash
+npm test
+```
+
+99 Vitest tests covering PRNG, hashing, key comparison, datasets, chunks, routing, balancer, zones, throughput, operations, simulation orchestrator, and workload model.
+
+**Smoke tests with screenshots:**
+```bash
+npx playwright install chromium
+npx playwright test
+```
+
+Generates screenshots in `screenshots/` for each scenario and mode.
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|------------|
+| Build | Vite 6 |
+| UI | React 18 + TypeScript (strict) |
+| Styling | Tailwind CSS v4 |
+| Animation | Framer Motion |
+| State | Zustand |
+| Icons | Lucide React |
+| Testing | Vitest + Playwright |
 
 ## Simulation vs Reality
 
@@ -111,8 +157,3 @@ This is a teaching tool, not a faithful replica. Key simplifications:
 - Shard capacity and ops/sec are abstract units
 - Zone key ranges use string prefixes, not full KeyRange documents
 - Config servers are shown as a single node, not a 3-member replica set
-- Write capacity model assumes primary-only; real secondaries may serve stale reads
-- Recency skew is a slider approximation, not based on actual access patterns
-- The "Advance to Jan 1" action is instantaneous, not a gradual date rollover
-- Zone boundary moves are shown as a 3-phase overlay; real operations involve more internal steps
-- Tiered zones (recent/archive) are visual only — no actual storage tier differences
