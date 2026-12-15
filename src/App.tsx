@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { AppShell } from './components/layout/AppShell'
+import { ClusterCanvas } from './components/canvas/ClusterCanvas'
 import { useSimulationStore } from './store/simulationStore'
 import { useSimulationLoop } from './hooks/useSimulationLoop'
 import type { SimulationConfig } from './engine/types'
@@ -33,11 +34,7 @@ export default function App() {
 
   return (
     <AppShell
-      canvas={
-        <div className="h-full flex items-center justify-center text-off-white/20 font-body text-lg">
-          Cluster Canvas (Task 11)
-        </div>
-      }
+      canvas={<ClusterCanvas />}
       metrics={
         <div className="text-off-white/20 font-body text-sm">
           Metrics Panel (Task 13)
