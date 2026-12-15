@@ -99,4 +99,20 @@ describe('routeQuery', () => {
     const result = routeQuery(query, rangeKey, makeChunks())
     expect(result.type).toBe('broadcast')
   })
+
+  test('compound range+hashed key routes to correct shard', () => {
+    const compoundKey: ShardKey = [
+      { field: 'region', type: 'range' },
+      { field: 'userId', type: 'hashed' },
+    ]
+    const chunks: Chunk[] = [
+      { id: 'c1', min: [MIN_KEY, MIN_KEY], max: ['EU', MAX_KEY], shardId: 'shard-EU', docCount: 0, dataSize: 0, isJumbo: false },
+      { id: 'c2', min: ['EU', MIN_KEY], max: ['US', MAX_KEY], shardId: 'shard-US', docCount: 0, dataSize: 0, isJumbo: false },
+      { id: 'c3', min: ['US', MIN_KEY], max: [MAX_KEY, MAX_KEY], shardId: 'shard-APAC', docCount: 0, dataSize: 0, isJumbo: false },
+    ]
+    const query: QueryShape = { type: 'equality', fields: { region: { eq: 'US' }, userId: { eq: 'u5' } } }
+    const result = routeQuery(query, compoundKey, chunks)
+    expect(result.type).toBe('targeted')
+    expect(result.shardIds).not.toContain('shard-EU')
+  })
 })

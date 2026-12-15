@@ -62,6 +62,14 @@ describe('reshardCollection', () => {
     expect(names).toContain('Commit')
   })
 
+  test('phase durations are in seconds not milliseconds', () => {
+    const state = makeMinimalState()
+    const { phases } = reshardCollection(state, [{ field: 'userId', type: 'range' }])
+    for (const phase of phases) {
+      expect(phase.duration).toBeLessThan(10)
+    }
+  })
+
   test('redistributes to new key', () => {
     const docs: Document[] = [
       { _id: '001', userId: 'u0' },

@@ -19,20 +19,25 @@ export function routeQuery(query: QueryShape, shardKey: ShardKey, chunks: Chunk[
     return { type: 'broadcast', shardIds: allShardIds }
   }
 
-  for (const fieldName of queryFields) {
-    const keyField = shardKey.find(f => f.field === fieldName)
-    if (!keyField) {
-      return { type: 'broadcast', shardIds: allShardIds }
-    }
+  const prefixValues: KeyValue[] = []
+  for (const skf of shardKey) {
+    const qf = query.fields[skf.field]
+    if (!qf) break
 
-    const qf = query.fields[fieldName]!
-    if (keyField.type === 'hashed') {
+    if (skf.type === 'hashed') {
       if (qf.eq !== undefined) {
         const hashedVal = hashValue(qf.eq as string | number)
-        const targetChunk = findChunkForKey([hashedVal], chunks)
+        prefixValues.push(hashedVal)
+        const targetChunk = findChunkForKey(prefixValues as KeyBound, chunks)
         return { type: 'targeted', shardIds: [targetChunk.shardId] }
       }
       return { type: 'broadcast', shardIds: allShardIds }
+    }
+
+    if (qf.eq !== undefined) {
+      prefixValues.push(qf.eq as KeyValue)
+    } else {
+      break
     }
   }
 

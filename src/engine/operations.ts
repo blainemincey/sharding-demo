@@ -48,10 +48,10 @@ export function reshardCollection(
   newKey: ShardKey,
 ): { phases: ReshardPhase[]; newState: SimulationState } {
   const phases: ReshardPhase[] = [
-    { name: 'Clone', duration: 2000, description: 'Cloning collection data to temporary namespace' },
-    { name: 'Build indexes', duration: 1500, description: 'Building indexes on the new shard key' },
-    { name: 'Catch-up', duration: 1000, description: 'Applying oplog entries to catch up with writes' },
-    { name: 'Commit', duration: 500, description: 'Committing reshard — brief write block (~2s)' },
+    { name: 'Clone', duration: 2, description: 'Cloning collection data to temporary namespace' },
+    { name: 'Build indexes', duration: 1.5, description: 'Building indexes on the new shard key' },
+    { name: 'Catch-up', duration: 1, description: 'Applying oplog entries to catch up with writes' },
+    { name: 'Commit', duration: 0.5, description: 'Committing reshard — brief write block (~2s)' },
   ]
 
   const newChunks = initializeChunks(newKey, state.shards[0]!.id)

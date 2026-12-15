@@ -118,7 +118,6 @@ export const useSimulationStore = create<SimulationStore>((set, get) => ({
   },
 
   initCompare: (config) => {
-    resetChunkCounter()
     const sim = createSimulation(config)
     set({ compareState: sim, compareEvents: [] })
   },

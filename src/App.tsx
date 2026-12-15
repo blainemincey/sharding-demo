@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { AppShell } from './components/layout/AppShell'
 import { ClusterCanvas } from './components/canvas/ClusterCanvas'
 import { MetricsPanel } from './components/metrics/MetricsPanel'
@@ -42,11 +42,24 @@ export default function App() {
   useSimulationLoop()
   useKeyboardShortcuts()
 
+  const playbackSpeed = useUIStore((s) => s.playbackSpeed)
+  const compareLastTick = useRef(0)
+
   useEffect(() => {
     if (mode !== 'compare' || !isPlaying) return
-    const id = setInterval(tickCompare, 100)
-    return () => clearInterval(id)
-  }, [mode, isPlaying, tickCompare])
+    let rafId: number
+    const interval = 100 / playbackSpeed
+    compareLastTick.current = performance.now()
+    const loop = (ts: number) => {
+      if (ts - compareLastTick.current >= interval) {
+        tickCompare()
+        compareLastTick.current = ts
+      }
+      rafId = requestAnimationFrame(loop)
+    }
+    rafId = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(rafId)
+  }, [mode, isPlaying, tickCompare, playbackSpeed])
 
   return (
     <AppShell
