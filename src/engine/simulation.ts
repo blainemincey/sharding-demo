@@ -1,16 +1,11 @@
-import type { SimulationConfig, SimulationState, SimulationEvent, Shard, Chunk, Metrics, Document } from './types'
-import { MIN_KEY, MAX_KEY } from './types'
-import { createPRNG } from './prng'
+import type { SimulationConfig, SimulationState, SimulationEvent, Shard, Metrics } from './types'
 import { generateDataset } from './datasets'
-import { initializeChunks, extractKeyBound, findChunkForKey, processChunkSplits, resetChunkCounter } from './chunks'
+import { initializeChunks, extractKeyBound, findChunkForKey, processChunkSplits } from './chunks'
 import { routeInsert, routeQuery } from './routing'
 import { shouldBalance, planMigrations, applyMigration } from './balancer'
 import { enforceZones } from './zones'
-import { computeThroughputCurve } from './throughput'
 
 export function createSimulation(config: SimulationConfig): SimulationState {
-  const rng = createPRNG(config.seed)
-
   const shards: Shard[] = Array.from({ length: config.shardCount }, (_, i) => ({
     id: `shard-${i}`,
     members: ['P' as const, 'S' as const, 'S' as const],
@@ -49,7 +44,7 @@ export function createSimulation(config: SimulationConfig): SimulationState {
 
 export function tick(state: SimulationState): { state: SimulationState; events: SimulationEvent[] } {
   const events: SimulationEvent[] = []
-  let { chunks, documents, metrics, log, pendingMigrations } = state
+  let { chunks, documents, metrics, log } = state
   const { shards, shardKey, zones, config } = state
   const currentTick = state.tick + 1
 

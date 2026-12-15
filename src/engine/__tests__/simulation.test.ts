@@ -1,7 +1,7 @@
 import { describe, test, expect, beforeEach } from 'vitest'
 import { createSimulation, tick } from '../simulation'
 import { resetChunkCounter } from '../chunks'
-import type { SimulationConfig, SimulationState, SimulationEvent } from '../types'
+import type { SimulationConfig, SimulationEvent } from '../types'
 
 function makeConfig(overrides: Partial<SimulationConfig> = {}): SimulationConfig {
   return {

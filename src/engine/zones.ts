@@ -15,7 +15,7 @@ export function getChunkZone(chunk: Chunk, zones: Zone[]): Zone | null {
 export function assignChunkToZoneShard(
   chunk: Chunk,
   zones: Zone[],
-  shards: Shard[],
+  _shards: Shard[],
   chunks: Chunk[],
 ): string | null {
   const zone = getChunkZone(chunk, zones)

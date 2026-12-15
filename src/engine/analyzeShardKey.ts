@@ -7,7 +7,7 @@ export function analyzeShardKey(
   docs: Document[],
   shardKey: ShardKey,
   chunks: Chunk[],
-  shards: Shard[],
+  _shards: Shard[],
   workload: Workload,
 ): AnalyzeShardKeyResult {
   const keyStrings = new Map<string, { bound: KeyBound; count: number }>()

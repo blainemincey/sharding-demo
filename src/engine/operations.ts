@@ -1,4 +1,4 @@
-import type { SimulationState, ShardKeyField, ShardKey, ReshardPhase, Document } from './types'
+import type { SimulationState, ShardKeyField, ShardKey, ReshardPhase, KeyBound } from './types'
 import { MIN_KEY, MAX_KEY } from './types'
 import { extractKeyBound, initializeChunks, findChunkForKey } from './chunks'
 import { compareKeyBounds } from './keyCompare'
@@ -10,8 +10,8 @@ export function refineShardKey(
   const newKey: ShardKey = [...state.shardKey, ...suffix]
 
   const newChunks = state.chunks.map(chunk => {
-    const extendedMin = [...chunk.min, ...suffix.map(() => MIN_KEY as typeof MIN_KEY)]
-    const extendedMax = [...chunk.max, ...suffix.map(() => MAX_KEY as typeof MAX_KEY)]
+    const extendedMin = [...chunk.min, ...suffix.map((): typeof MIN_KEY => MIN_KEY)] as KeyBound
+    const extendedMax = [...chunk.max, ...suffix.map((): typeof MAX_KEY => MAX_KEY)] as KeyBound
 
     let isJumbo = chunk.isJumbo
     if (isJumbo) {

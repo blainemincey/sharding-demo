@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'vitest'
 import { refineShardKey, reshardCollection } from '../operations'
 import { MIN_KEY, MAX_KEY } from '../types'
-import type { SimulationState, ShardKeyField, Chunk, Shard, Document } from '../types'
+import type { SimulationState, ShardKeyField, Document } from '../types'
 
 function makeMinimalState(overrides: Partial<SimulationState> = {}): SimulationState {
   return {
