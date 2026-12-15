@@ -34,9 +34,15 @@ interface ActiveSplit {
 
 const MAX_PARTICLES = 20
 
-export function ClusterCanvas() {
-  const state = useSimulationStore((s) => s.state)
-  const events = useSimulationStore((s) => s.events)
+interface ClusterCanvasProps {
+  overrideState?: import('../../engine/types').SimulationState | null
+}
+
+export function ClusterCanvas({ overrideState }: ClusterCanvasProps = {}) {
+  const storeState = useSimulationStore((s) => s.state)
+  const storeEvents = useSimulationStore((s) => s.events)
+  const state = overrideState ?? storeState
+  const events = overrideState ? [] : storeEvents
   const containerRef = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 800, h: 500 })
   const [particles, setParticles] = useState<ActiveParticle[]>([])

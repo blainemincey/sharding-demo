@@ -5,35 +5,40 @@ import { useUIStore } from '../../store/uiStore'
 
 interface Props {
   canvas: React.ReactNode
+  compareCanvas: React.ReactNode
+  presenterCanvas: React.ReactNode
   metrics: React.ReactNode
 }
 
-export function AppShell({ canvas, metrics }: Props) {
+export function AppShell({ canvas, compareCanvas, presenterCanvas, metrics }: Props) {
   const mode = useUIStore((s) => s.mode)
-  const isPresenter = mode === 'presenter'
+  const collapsed = mode === 'presenter' || mode === 'compare'
+
+  const activeCanvas = mode === 'compare' ? compareCanvas : mode === 'presenter' ? presenterCanvas : canvas
 
   return (
     <div className="h-screen flex flex-col bg-slate text-off-white">
-      <Header />
+      {!collapsed && <Header />}
+      {collapsed && <Header />}
       <main
         className="flex-1 grid overflow-hidden"
         style={{
-          gridTemplateColumns: isPresenter ? '1fr' : '240px 1fr 280px',
+          gridTemplateColumns: collapsed ? '1fr' : '240px 1fr 280px',
           gridTemplateRows: '1fr 120px',
         }}
       >
-        {!isPresenter && <ControlPanel />}
+        {!collapsed && <ControlPanel />}
         <div className="overflow-hidden" style={{ gridRow: '1 / 2' }}>
-          {canvas}
+          {activeCanvas}
         </div>
-        {!isPresenter && (
+        {!collapsed && (
           <aside className="h-full overflow-y-auto px-3 py-3 bg-slate border-l border-evergreen">
             {metrics}
           </aside>
         )}
         <div
           className="border-t border-evergreen"
-          style={{ gridColumn: isPresenter ? '1 / -1' : '1 / -1' }}
+          style={{ gridColumn: '1 / -1' }}
         >
           <Console />
         </div>

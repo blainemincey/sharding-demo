@@ -11,6 +11,8 @@ interface SimulationStore {
   events: SimulationEvent[]
   analyzeResult: AnalyzeShardKeyResult | null
   throughputCurve: { shards: number; opsPerSec: number }[]
+  compareState: SimulationState | null
+  compareEvents: SimulationEvent[]
   init: (config: SimulationConfig) => void
   tick: () => void
   setShardCount: (n: number) => void
@@ -20,6 +22,8 @@ interface SimulationStore {
   removeZone: (name: string) => void
   refine: (suffix: ShardKeyField[]) => void
   reshard: (newKey: ShardKey) => { phases: { name: string; duration: number; description: string }[] } | null
+  initCompare: (config: SimulationConfig) => void
+  tickCompare: () => void
   reset: () => void
 }
 
@@ -28,6 +32,8 @@ export const useSimulationStore = create<SimulationStore>((set, get) => ({
   events: [],
   analyzeResult: null,
   throughputCurve: [],
+  compareState: null,
+  compareEvents: [],
 
   init: (config) => {
     resetChunkCounter()
@@ -111,8 +117,21 @@ export const useSimulationStore = create<SimulationStore>((set, get) => ({
     return { phases }
   },
 
+  initCompare: (config) => {
+    resetChunkCounter()
+    const sim = createSimulation(config)
+    set({ compareState: sim, compareEvents: [] })
+  },
+
+  tickCompare: () => {
+    const { compareState } = get()
+    if (!compareState) return
+    const result = engineTick(compareState)
+    set({ compareState: result.state, compareEvents: result.events })
+  },
+
   reset: () => {
     resetChunkCounter()
-    set({ state: null, events: [], analyzeResult: null, throughputCurve: [] })
+    set({ state: null, events: [], analyzeResult: null, throughputCurve: [], compareState: null, compareEvents: [] })
   },
 }))
