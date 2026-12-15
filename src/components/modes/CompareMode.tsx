@@ -30,6 +30,8 @@ export function CompareMode() {
   const state = useSimulationStore((s) => s.state)
   const compareState = useSimulationStore((s) => s.compareState)
   const compareState2 = useSimulationStore((s) => s.compareState2)
+  const compareEvents = useSimulationStore((s) => s.compareEvents)
+  const compareEvents2 = useSimulationStore((s) => s.compareEvents2)
   const initCompare = useSimulationStore((s) => s.initCompare)
 
   const isTriple = compareState2 !== null
@@ -53,13 +55,13 @@ export function CompareMode() {
           <div className="absolute top-2 left-2 z-10 bg-evergreen/80 rounded px-2 py-1 text-[10px] font-mono text-deep-orange">
             {`{ ${formatKey(compareState)} }`}
           </div>
-          <ClusterCanvas overrideState={compareState} />
+          <ClusterCanvas overrideState={compareState} overrideEvents={compareEvents} />
         </div>
         <div className="w-1/3 h-full relative">
           <div className="absolute top-2 left-2 z-10 bg-evergreen/80 rounded px-2 py-1 text-[10px] font-mono text-lavender">
             {`{ ${formatKey(compareState2)} }`}
           </div>
-          <ClusterCanvas overrideState={compareState2} />
+          <ClusterCanvas overrideState={compareState2} overrideEvents={compareEvents2} />
         </div>
         {state && compareState && (
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20">
@@ -82,7 +84,7 @@ export function CompareMode() {
         <div className="absolute top-2 left-2 z-10 bg-evergreen/80 rounded px-2 py-1 text-[10px] font-mono text-deep-orange">
           {`{ ${formatKey(compareState)} }`}
         </div>
-        <ClusterCanvas overrideState={compareState} />
+        <ClusterCanvas overrideState={compareState} overrideEvents={compareEvents} />
       </div>
       {state && compareState && (
         <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20">
