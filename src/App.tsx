@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { AppShell } from './components/layout/AppShell'
 import { ClusterCanvas } from './components/canvas/ClusterCanvas'
+import { MetricsPanel } from './components/metrics/MetricsPanel'
 import { useSimulationStore } from './store/simulationStore'
 import { useSimulationLoop } from './hooks/useSimulationLoop'
 import type { SimulationConfig } from './engine/types'
@@ -35,11 +36,7 @@ export default function App() {
   return (
     <AppShell
       canvas={<ClusterCanvas />}
-      metrics={
-        <div className="text-off-white/20 font-body text-sm">
-          Metrics Panel (Task 13)
-        </div>
-      }
+      metrics={<MetricsPanel />}
     />
   )
 }
