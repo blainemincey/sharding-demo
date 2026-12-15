@@ -10,9 +10,6 @@ function compareValues(a: KeyValue, b: KeyValue): -1 | 0 | 1 {
   if (a === null) return -1
   if (b === null) return 1
 
-  if (typeof a === 'bigint' && typeof b === 'bigint') {
-    return a < b ? -1 : a > b ? 1 : 0
-  }
   if (typeof a === 'number' && typeof b === 'number') {
     return a < b ? -1 : a > b ? 1 : 0
   }
@@ -23,8 +20,7 @@ function compareValues(a: KeyValue, b: KeyValue): -1 | 0 | 1 {
   const orderOf = (v: KeyValue): number => {
     if (v === null) return 0
     if (typeof v === 'number') return 1
-    if (typeof v === 'bigint') return 2
-    if (typeof v === 'string') return 3
+    if (typeof v === 'string') return 2
     return 4
   }
   const oa = orderOf(a)

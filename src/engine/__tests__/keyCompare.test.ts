@@ -32,9 +32,9 @@ describe('compareKeyBounds', () => {
     expect(compareKeyBounds([2], [10])).toBe(-1)
   })
 
-  test('bigints compare correctly', () => {
-    expect(compareKeyBounds([5n], [10n])).toBe(-1)
-    expect(compareKeyBounds([10n], [5n])).toBe(1)
+  test('large numbers compare correctly', () => {
+    expect(compareKeyBounds([50000], [100000])).toBe(-1)
+    expect(compareKeyBounds([100000], [50000])).toBe(1)
   })
 
   test('null < any real value', () => {

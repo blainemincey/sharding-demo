@@ -14,6 +14,9 @@ export function Console() {
   return (
     <div
       ref={scrollRef}
+      role="log"
+      aria-label="Simulation console"
+      aria-live="polite"
       className="h-full overflow-y-auto bg-[#001520] px-3 py-2 font-mono text-xs text-spring-green/80"
     >
       {log.length === 0 && (

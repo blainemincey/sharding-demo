@@ -26,7 +26,7 @@ export function MetricsPanel() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" role="region" aria-label="Simulation metrics" aria-live="polite">
       <Section title="Distribution">
         <DistributionBars shards={state.shards} chunks={state.chunks} />
       </Section>

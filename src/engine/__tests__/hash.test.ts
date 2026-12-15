@@ -10,7 +10,7 @@ describe('hashValue', () => {
     const bins = new Array(8).fill(0) as number[]
     for (let i = 0; i < 1000; i++) {
       const h = hashValue(i)
-      const bin = Number(((h < 0n ? -h : h) % 8n))
+      const bin = Math.abs(h) % 8
       bins[bin]!++
     }
     const expected = 1000 / 8

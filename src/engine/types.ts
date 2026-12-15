@@ -10,7 +10,7 @@ export interface ShardKeyField {
 
 export type ShardKey = ShardKeyField[]
 
-export type KeyValue = string | number | bigint | null | typeof MIN_KEY | typeof MAX_KEY
+export type KeyValue = string | number | null | typeof MIN_KEY | typeof MAX_KEY
 export type KeyBound = KeyValue[]
 
 export interface Document {
