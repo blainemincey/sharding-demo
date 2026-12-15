@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+@theme {
+  --color-slate: #001E2B;
+  --color-evergreen: #023430;
+  --color-spring-green: #00ED64;
+  --color-chartreuse: #B1FF05;
+  --color-off-white: #FAFBFC;
+  --color-deep-orange: #FF4F00;
+  --color-chrome-yellow: #FFAD00;
+  --color-sky: #00C2EB;
+  --color-purple: #765CF8;
+  --color-pink: #D959EA;
+
+  --font-headline: 'Special Gothic Condensed One', sans-serif;
+  --font-body: 'Special Gothic', sans-serif;
+  --font-mono: 'Source Code Pro', monospace;
+}
+
+body {
+  margin: 0;
+  background-color: #001E2B;
+  color: #FAFBFC;
+  font-family: 'Special Gothic', sans-serif;
+}
+
+#root {
+  min-height: 100vh;
+}
