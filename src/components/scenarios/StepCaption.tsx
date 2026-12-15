@@ -16,7 +16,7 @@ export function StepCaption({ step, stepIndex, totalSteps }: Props) {
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -10 }}
         transition={{ duration: 0.25 }}
-        className="absolute bottom-[30%] left-1/2 -translate-x-1/2 max-w-[520px] w-[85%] z-20 pointer-events-none"
+        className="absolute top-4 left-1/2 -translate-x-1/2 max-w-[520px] w-[85%] z-20 pointer-events-none"
       >
         <div className="bg-[#001a24]/90 border border-spring-green/25 rounded-lg px-5 py-3 backdrop-blur-md shadow-lg shadow-spring-green/10 pointer-events-auto">
           <div className="flex items-center gap-3 mb-1">
