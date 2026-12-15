@@ -1,8 +1,9 @@
-import { useEffect, useRef, useCallback } from 'react'
+import { useEffect, useRef, useCallback, useState } from 'react'
 import { useUIStore } from '../../store/uiStore'
 import { useSimulationStore } from '../../store/simulationStore'
 import { SCENARIOS } from './scenarioDefs'
 import { StepCaption } from './StepCaption'
+import { ReshardOverlay } from '../shared/ReshardOverlay'
 import type { ScenarioStep } from './scenarioDefs'
 import type { SimulationConfig, Zone, ShardKeyField } from '../../engine/types'
 
@@ -17,6 +18,11 @@ export function ScenarioRunner() {
   const addZone = useSimulationStore((s) => s.addZone)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const appliedRef = useRef<string>('')
+  const [reshardOverlay, setReshardOverlay] = useState<{
+    phases: { name: string; duration: number; description: string }[]
+    newKeyLabel: string
+    payload: ShardKeyField[]
+  } | null>(null)
 
   const scenario = SCENARIOS.find((s) => s.id === scenarioId)
 
@@ -29,7 +35,13 @@ export function ScenarioRunner() {
       if (step.action === 'refine' && step.actionPayload) {
         refine(step.actionPayload as ShardKeyField[])
       } else if (step.action === 'reshard' && step.actionPayload) {
-        reshard(step.actionPayload as ShardKeyField[])
+        const payload = step.actionPayload as ShardKeyField[]
+        const result = reshard(payload)
+        if (result) {
+          const label = payload.map((f) => `${f.field}: ${f.type === 'hashed' ? '"hashed"' : '1'}`).join(', ')
+          setReshardOverlay({ phases: result.phases, newKeyLabel: `{ ${label} }`, payload })
+          return
+        }
       } else if (step.action === 'setZones' && step.actionPayload) {
         const zones = step.actionPayload as Zone[]
         for (const z of zones) addZone(z)
@@ -83,6 +95,18 @@ export function ScenarioRunner() {
   if (!step) return null
 
   return (
-    <StepCaption step={step} stepIndex={stepIndex} totalSteps={scenario.steps.length} />
+    <>
+      <StepCaption step={step} stepIndex={stepIndex} totalSteps={scenario.steps.length} />
+      {reshardOverlay && (
+        <ReshardOverlay
+          phases={reshardOverlay.phases}
+          newKeyLabel={reshardOverlay.newKeyLabel}
+          onComplete={() => {
+            setReshardOverlay(null)
+            setPlaying(true)
+          }}
+        />
+      )}
+    </>
   )
 }
